@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+/* Semantic palette. The entire application, including dialogs and native form
+   controls, follows the same root theme; imagery and category accents remain. */
+:root {
+  --ui-canvas: #faf9f6;
+  --ui-surface: #ffffff;
+  --ui-surface-muted: #f3f0ea;
+  --ui-surface-raised: #fcfbf8;
+  --ui-line: #eae5dc;
+  --ui-line-soft: #f1ede6;
+  --ui-text: #11131f;
+  --ui-muted: #565d70;
+  --ui-subtle: #747e90;
+  --ui-action: #11131f;
+  --ui-action-hover: #242a3d;
+  --ui-accent: #d94927;
+  --ui-accent-hover: #bd3e1f;
+  --ui-accent-text: #bc4323;
+  --ui-error: #9f1239;
+  --ui-error-bg: #fff1f2;
+  --ui-error-line: #fecdd3;
+  --ui-success: #15803d;
+  --ui-success-bg: #ecfdf3;
+  --ui-success-line: #bbf7d0;
+  --ui-gold: #975b09;
+  --ui-gold-bg: #fffbeb;
+  --ui-warm-bg: #fff0ec;
+  --ui-blue-bg: #eef2fa;
+  --ui-purple-bg: #f3f1fc;
+  --ui-blue-text: #1e3a5f;
+  --ui-purple-text: #4c1d95;
+  --ui-blue-line: #cfdcef;
+  --ui-purple-line: #ddd6fe;
+  --ui-neutral-bg: #f1f5f9;
+  color-scheme: light;
+}
+
+/* Single source of truth: the site defaults to light mode and activates dark
+   tokens strictly when data-theme="dark" is set on <html>, preventing any
+   mismatch between rendered CSS and the toggle button's state. */
+:root[data-theme="dark"] {
+  --ui-canvas: #0d111b;
+  --ui-surface: #171e2b;
+  --ui-surface-muted: #202a3a;
+  --ui-surface-raised: #253044;
+  --ui-line: #354155;
+  --ui-line-soft: #2c3749;
+  --ui-text: #f7f5f0;
+  --ui-muted: #c1c9d7;
+  --ui-subtle: #a3b0c3;
+  --ui-action: #35435b;
+  --ui-action-hover: #475673;
+  --ui-accent: #d94927;
+  --ui-accent-hover: #bc3e1e;
+  --ui-accent-text: #ff9c7e;
+  --ui-error: #ff9db7;
+  --ui-error-bg: #352231;
+  --ui-error-line: #784559;
+  --ui-success: #87e6ae;
+  --ui-success-bg: #173529;
+  --ui-success-line: #346a4d;
+  --ui-gold: #ffd17c;
+  --ui-gold-bg: #3a3023;
+  --ui-warm-bg: #3b292a;
+  --ui-blue-bg: #23344b;
+  --ui-purple-bg: #302946;
+  --ui-blue-text: #b5d2ff;
+  --ui-purple-text: #d7c0ff;
+  --ui-blue-line: #445b79;
+  --ui-purple-line: #645480;
+  --ui-neutral-bg: #293448;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-instrument), "Instrument Serif", Georgia, serif;
+  --color-canvas: var(--ui-canvas);
+  --color-surface: var(--ui-surface);
+  --color-surface-muted: var(--ui-surface-muted);
+  --color-surface-raised: var(--ui-surface-raised);
+  --color-line: var(--ui-line);
+  --color-line-soft: var(--ui-line-soft);
+  --color-ink: var(--ui-text);
+  --color-ink-muted: var(--ui-muted);
+  --color-subtle: var(--ui-subtle);
+  --color-action: var(--ui-action);
+  --color-action-hover: var(--ui-action-hover);
+  --color-accent: var(--ui-accent);
+  --color-accent-hover: var(--ui-accent-hover);
+  --color-accent-text: var(--ui-accent-text);
+  --color-error: var(--ui-error);
+  --color-error-bg: var(--ui-error-bg);
+  --color-error-line: var(--ui-error-line);
+  --color-success: var(--ui-success);
+  --color-success-bg: var(--ui-success-bg);
+  --color-success-line: var(--ui-success-line);
+  --color-gold: var(--ui-gold);
+  --color-gold-bg: var(--ui-gold-bg);
+  --color-warm-bg: var(--ui-warm-bg);
+  --color-blue-bg: var(--ui-blue-bg);
+  --color-purple-bg: var(--ui-purple-bg);
+  --color-blue-text: var(--ui-blue-text);
+  --color-purple-text: var(--ui-purple-text);
+  --color-blue-line: var(--ui-blue-line);
+  --color-purple-line: var(--ui-purple-line);
+  --color-neutral-bg: var(--ui-neutral-bg);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--ui-canvas);
+  }
+  body {
+    background-color: var(--ui-canvas);
+    color: var(--ui-text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  ::selection {
+    background-color: rgba(232, 82, 46, 0.2);
+  }
+  button:not(:disabled), a[href], select:not(:disabled), label[for] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.display {
+  font-family: var(--font-display), "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.display em { font-style: italic; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* These elements intentionally stay bright over photographic artwork. */
+.event-date-tile .text-ink,
+.on-image-ink {
+  color: #11131f !important;
+}
+.event-date-tile .text-accent-text { color: #c94322 !important; }
+.on-image-white { background-color: #fff !important; color: #11131f !important; }
+.on-image-white:hover { background-color: #f3f0ea !important; }
+
+.theme-toggle {
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.theme-toggle:hover {
+  border-color: var(--ui-accent-text);
+}
+.theme-toggle:active {
+  transform: scale(0.94);
+}
+.theme-icon-sun,
+.theme-icon-moon {
+  position: absolute;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+}
+/* Light mode shows the Moon (click to switch to dark); dark mode shows the Sun. */
+.theme-icon-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+  color: #f59e0b;
+}
+.theme-icon-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+:root[data-theme="dark"] .theme-icon-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+  color: #fbbf24;
+}
+:root[data-theme="dark"] .theme-icon-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
+}
+
+/* Fine grid lives on the dark photographic hero in either theme. */
+.hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Each hovered event blends its poster with an intentional category tint.
+   The background glow is provided by the surrounding discovery section. */
+.event-card { --event-glow: 232, 82, 46; }
+.event-card:hover,
+.event-card:focus-within {
+  box-shadow: 0 22px 52px -28px rgba(var(--event-glow), 0.34),
+    0 16px 38px -28px rgba(17, 19, 31, 0.24);
+}
+.category-image-blend {
+  background:
+    linear-gradient(135deg, rgba(var(--event-glow), 0.68), transparent 62%),
+    linear-gradient(0deg, rgba(var(--event-glow), 0.36), transparent 50%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.event-card:is(:hover, :focus-within) .category-image-blend { opacity: 0.48; }
+.event-ambient { filter: blur(48px); opacity: 0.58; mix-blend-mode: multiply; pointer-events: none; }
+:root[data-theme="dark"] .event-ambient { filter: blur(62px); opacity: 0.86; mix-blend-mode: screen; }
+.event-detail-aura { opacity: 0.72; filter: blur(42px); mix-blend-mode: multiply; }
+:root[data-theme="dark"] .event-detail-aura { opacity: 0.88; mix-blend-mode: screen; }
+.event-card:focus-within img { transform: scale(1.045); }
+
+/* Category-specific miniature performances play only on hover or focus. */
+.category-motion {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 14px;
+  background: rgba(12, 16, 27, 0.57);
+  color: white;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(9px);
+  opacity: 0;
+  transform: translateY(10px) scale(0.88);
+  transition: opacity 260ms ease, transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.event-card:is(:hover, :focus-within) .category-motion { opacity: 1; transform: translateY(0) scale(1); }
+.concert-eq { display: flex; align-items: end; gap: 3px; height: 23px; }
+.concert-eq span { width: 3px; height: 19px; border-radius: 3px; background: #ffac92; transform-origin: bottom; }
+.event-card:is(:hover, :focus-within) .concert-eq span { animation: equalize 640ms ease-in-out infinite alternate; }
+.concert-eq span:nth-child(2) { animation-delay: -310ms !important; }
+.concert-eq span:nth-child(3) { animation-delay: -130ms !important; }
+.concert-eq span:nth-child(4) { animation-delay: -450ms !important; }
+.concert-eq span:nth-child(5) { animation-delay: -210ms !important; }
+@keyframes equalize { 0% { transform: scaleY(0.23); } 100% { transform: scaleY(1); } }
+.event-card:is(:hover, :focus-within) .theatre-puppet { animation: marionette 2.1s ease-in-out infinite; transform-origin: top center; }
+@keyframes marionette { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(9deg); } }
+.event-card:is(:hover, :focus-within) .sports-ball { animation: sports-bounce 900ms cubic-bezier(0.36, 0, 0.66, 1) infinite; }
+@keyframes sports-bounce { 0%, 100% { transform: translateY(4px) scale(1.04, 0.95); } 50% { transform: translateY(-9px) scale(0.94, 1.05); } }
+.event-card:is(:hover, :focus-within) .conference-orbit { animation: orbit 5s linear infinite; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.event-card:is(:hover, :focus-within) .festival-spark { animation: sparkle 1.5s ease-in-out infinite alternate; }
+@keyframes sparkle { 0% { transform: rotate(-15deg) scale(0.75); opacity: 0.65; } 100% { transform: rotate(18deg) scale(1.2); opacity: 1; } }
+.event-card:is(:hover, :focus-within) .comedy-smile { animation: smile 1s ease-in-out infinite alternate; }
+@keyframes smile { 0% { transform: rotate(-12deg); } 100% { transform: rotate(12deg); } }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-toast-in { animation: toastIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-modal-in { animation: modalIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .event-card:hover { transform: none; }
+}

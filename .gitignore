@@ -1,0 +1,19 @@
+# Local secrets and deployment settings
+.env
+.env.*
+!.env.example
+
+# Dependencies, generated artifacts and caches
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+*.log
+*.bundle
+
+# OS and tooling
+.DS_Store
+.vscode/
+.idea/
+playwright-report/
+test-results/
