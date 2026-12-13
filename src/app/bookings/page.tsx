@@ -36,6 +36,7 @@ export default function MyBookingsPage() {
   const [activeTab, setActiveTab] = useState<BookingTab>("all");
 
   const [cancelTarget, setCancelTarget] = useState<BookingDTO | null>(null);
+  const [cancelCount, setCancelCount] = useState(1);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -117,11 +118,23 @@ export default function MyBookingsPage() {
 
   async function confirmCancel() {
     if (!cancelTarget) return;
+    if (
+      !Number.isInteger(cancelCount) ||
+      cancelCount < 1 ||
+      cancelCount > cancelTarget.tickets
+    ) {
+      setCancelError(
+        `Enter a whole number between 1 and ${cancelTarget.tickets}.`
+      );
+      return;
+    }
+
     setCancelling(true);
     setCancelError(null);
     try {
       const res = await authFetch(`/api/bookings/${cancelTarget.id}/cancel`, {
         method: "POST",
+        body: JSON.stringify({ tickets: cancelCount }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -136,7 +149,8 @@ export default function MyBookingsPage() {
       void refreshBookingCount();
       notify(
         "success",
-        `Cancelled ${data.booking.bookingRef}. ${data.restoredSeats} seat${data.restoredSeats === 1 ? "" : "s"} returned to ${data.event.name}.`
+        data.message ||
+          `Cancelled ${data.restoredSeats} seat${data.restoredSeats === 1 ? "" : "s"} on ${data.booking.bookingRef}.`
       );
     } catch {
       setCancelError("Network error while cancelling booking.");
@@ -439,6 +453,7 @@ export default function MyBookingsPage() {
                       type="button"
                       onClick={() => {
                         setCancelError(null);
+                        setCancelCount(booking.tickets);
                         setCancelTarget(booking);
                       }}
                       className="h-9 px-4 rounded-full border border-error-line bg-surface hover:bg-error-bg text-xs font-bold text-error whitespace-nowrap transition-colors"
@@ -492,18 +507,104 @@ export default function MyBookingsPage() {
               Cancel this booking?
             </h2>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
-              This will mark{" "}
-              <span className="font-mono font-semibold text-ink">
-                {cancelTarget.bookingRef}
-              </span>{" "}
-              for <strong className="text-ink">{cancelTarget.event.name}</strong>{" "}
-              as cancelled and immediately return{" "}
-              <strong className="text-ink">
-                {cancelTarget.tickets} seat
-                {cancelTarget.tickets === 1 ? "" : "s"}
-              </strong>{" "}
-              back to available inventory. This action cannot be undone.
+              {cancelCount < cancelTarget.tickets ? (
+                <>
+                  This will cancel{" "}
+                  <strong className="text-ink">
+                    {cancelCount} of {cancelTarget.tickets} tickets
+                  </strong>{" "}
+                  on{" "}
+                  <span className="font-mono font-semibold text-ink">
+                    {cancelTarget.bookingRef}
+                  </span>{" "}
+                  for <strong className="text-ink">{cancelTarget.event.name}</strong>,
+                  returning{" "}
+                  <strong className="text-ink">
+                    {cancelCount} seat{cancelCount === 1 ? "" : "s"}
+                  </strong>{" "}
+                  to inventory and keeping{" "}
+                  <strong className="text-ink">
+                    {cancelTarget.tickets - cancelCount} ticket
+                    {cancelTarget.tickets - cancelCount === 1 ? "" : "s"}
+                  </strong>{" "}
+                  confirmed (
+                  {formatCurrencyExact(
+                    cancelTarget.unitPrice * (cancelTarget.tickets - cancelCount)
+                  )}
+                  ).
+                </>
+              ) : (
+                <>
+                  This will mark{" "}
+                  <span className="font-mono font-semibold text-ink">
+                    {cancelTarget.bookingRef}
+                  </span>{" "}
+                  for <strong className="text-ink">{cancelTarget.event.name}</strong>{" "}
+                  as cancelled and immediately return{" "}
+                  <strong className="text-ink">
+                    {cancelTarget.tickets} seat
+                    {cancelTarget.tickets === 1 ? "" : "s"}
+                  </strong>{" "}
+                  back to available inventory. This action cannot be undone.
+                </>
+              )}
             </p>
+
+            {cancelTarget.tickets > 1 && (
+              <div className="mt-4 rounded-2xl border border-line-soft bg-canvas p-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="cancel-tickets-count"
+                    className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                  >
+                    Tickets to cancel
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={cancelling || cancelCount <= 1}
+                      onClick={() => {
+                        setCancelError(null);
+                        setCancelCount((c) => Math.max(1, c - 1));
+                      }}
+                      aria-label="Decrease tickets to cancel"
+                      className="h-8 w-8 rounded-lg border border-line bg-surface text-sm font-bold text-ink hover:bg-surface-muted disabled:opacity-40"
+                    >
+                      -
+                    </button>
+                    <input
+                      id="cancel-tickets-count"
+                      type="number"
+                      min={1}
+                      max={cancelTarget.tickets}
+                      step={1}
+                      disabled={cancelling}
+                      value={cancelCount}
+                      onChange={(e) => {
+                        setCancelError(null);
+                        const val = Number.parseInt(e.target.value, 10);
+                        setCancelCount(Number.isNaN(val) ? 1 : val);
+                      }}
+                      className="h-8 w-14 rounded-lg border border-line bg-surface text-center text-sm font-bold tabular-nums text-ink focus:border-accent-text focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={cancelling || cancelCount >= cancelTarget.tickets}
+                      onClick={() => {
+                        setCancelError(null);
+                        setCancelCount((c) =>
+                          Math.min(cancelTarget.tickets, c + 1)
+                        );
+                      }}
+                      aria-label="Increase tickets to cancel"
+                      className="h-8 w-8 rounded-lg border border-line bg-surface text-sm font-bold text-ink hover:bg-surface-muted disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {cancelError && (
               <div

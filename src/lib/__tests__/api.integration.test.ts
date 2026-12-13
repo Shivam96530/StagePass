@@ -230,4 +230,43 @@ describe("REST events and booking lifecycle", () => {
     expect((await detail(req(`/api/events/${past.id}`, { token: userToken }), routeParams(past.id)).then((response) => response.json())).event.seatsAvailable).toBe(5);
     expect((await addSeats(req(`/api/events/${eventId}/add-seats`, { method: "POST", token: adminToken, body: { seats: 0 } }), routeParams(eventId))).status).toBe(400);
   });
+
+  it("supports partial cancellation of 1 ticket from a 3-ticket booking, then full cancellation of the remainder", async () => {
+    const booked = await book(
+      req(`/api/events/${eventId}/book`, { method: "POST", token: userToken, body: { tickets: 3 } }),
+      routeParams(eventId)
+    );
+    expect(booked.status).toBe(201);
+    const created = await booked.json();
+    expect(created.event.seatsAvailable).toBe(2);
+
+    const overCancel = await cancel(
+      req(`/api/bookings/${created.booking.id}/cancel`, { method: "POST", token: userToken, body: { tickets: 4 } }),
+      routeParams(created.booking.id)
+    );
+    expect(overCancel.status).toBe(409);
+
+    const partial = await cancel(
+      req(`/api/bookings/${created.booking.id}/cancel`, { method: "POST", token: userToken, body: { tickets: 1 } }),
+      routeParams(created.booking.id)
+    );
+    expect(partial.status).toBe(200);
+    const partialJson = await partial.json();
+    expect(partialJson.isFullCancellation).toBe(false);
+    expect(partialJson.restoredSeats).toBe(1);
+    expect(partialJson.booking.tickets).toBe(2);
+    expect(partialJson.booking.totalPriceCents).toBe(5000);
+    expect(partialJson.booking.status).toBe("confirmed");
+    expect(partialJson.event.seatsAvailable).toBe(3);
+
+    const full = await cancel(
+      req(`/api/bookings/${created.booking.id}/cancel`, { method: "POST", token: userToken }),
+      routeParams(created.booking.id)
+    );
+    expect(full.status).toBe(200);
+    const fullJson = await full.json();
+    expect(fullJson.isFullCancellation).toBe(true);
+    expect(fullJson.booking.status).toBe("cancelled");
+    expect(fullJson.event.seatsAvailable).toBe(5);
+  });
 });

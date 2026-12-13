@@ -4,6 +4,7 @@ import { bookings, events, type EventRecord } from "@/db/schema";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import {
   bookTicketsSchema,
+  cancelTicketsSchema,
   centsToDollars,
   evaluateBookingEligibility,
   evaluateCancellationEligibility,
@@ -107,15 +108,34 @@ export async function getBookingsForUser(
 }
 
 /**
- * Cancels an owned booking before the event starts inside an ACID transaction
- * with `FOR UPDATE` row locking to prevent double-cancellations and lost updates.
+ * Cancels an owned booking (all tickets by default, or an optional partial
+ * ticket count) before the event starts inside an ACID transaction with
+ * `FOR UPDATE` row locking to prevent double-cancellations and lost updates.
  */
 export async function cancelUserBooking(params: {
   bookingId: string;
   userId: string;
-}): Promise<{ booking: BookingDTO; event: EventDTO; restoredSeats: number }> {
+  rawBody?: unknown;
+}): Promise<{
+  booking: BookingDTO;
+  event: EventDTO;
+  restoredSeats: number;
+  isFullCancellation: boolean;
+}> {
   if (!isUuid(params.bookingId)) {
     throw new NotFoundError("Booking not found.");
+  }
+
+  let requestedTickets: number | undefined;
+  if (params.rawBody !== undefined) {
+    if (
+      !params.rawBody ||
+      typeof params.rawBody !== "object" ||
+      Array.isArray(params.rawBody)
+    ) {
+      throw new ValidationError("Request body must be a JSON object.");
+    }
+    requestedTickets = cancelTicketsSchema.parse(params.rawBody).tickets;
   }
 
   return db.transaction(async (tx) => {
@@ -140,21 +160,30 @@ export async function cancelUserBooking(params: {
     }
 
     const now = new Date();
-    const { restoredSeats } = evaluateCancellationEligibility({
-      bookingUserId: lockedBooking.userId,
-      requestingUserId: params.userId,
-      status: lockedBooking.status,
-      eventDate: lockedEvent.eventDate,
-      tickets: lockedBooking.tickets,
-      now,
-    });
+    const { restoredSeats, remainingTickets, isFullCancellation } =
+      evaluateCancellationEligibility({
+        bookingUserId: lockedBooking.userId,
+        requestingUserId: params.userId,
+        status: lockedBooking.status,
+        eventDate: lockedEvent.eventDate,
+        tickets: lockedBooking.tickets,
+        requestedTickets,
+        now,
+      });
 
     const [updatedBooking] = await tx
       .update(bookings)
-      .set({
-        status: "cancelled",
-        cancelledAt: now,
-      })
+      .set(
+        isFullCancellation
+          ? {
+              status: "cancelled",
+              cancelledAt: now,
+            }
+          : {
+              tickets: remainingTickets,
+              totalPriceCents: lockedBooking.unitPriceCents * remainingTickets,
+            }
+      )
       .where(eq(bookings.id, lockedBooking.id))
       .returning();
 
@@ -171,6 +200,7 @@ export async function cancelUserBooking(params: {
       booking: serializeBooking(updatedBooking, updatedEvent, now),
       event: serializeEvent(updatedEvent, now),
       restoredSeats,
+      isFullCancellation,
     };
   });
 }

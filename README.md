@@ -11,10 +11,12 @@ A full-stack ticket-booking kata with a React/Tailwind website, Node.js/TypeScri
 ## What matters in the implementation
 
 - **Atomic inventory:** Bookings, cancellations, capacity edits, and deletion decisions lock the relevant PostgreSQL rows. Database checks enforce `0 <= seats_available <= total_seats` and `total_price_cents = unit_price_cents × tickets`.
-- **Clear booking rules:** 1 or more whole tickets, never more than remaining availability, and never after the event starts. Only the owner can cancel, once, before showtime; cancellation restores exactly those seats.
+- **Clear booking rules:** 1 or more whole tickets, never more than remaining availability, and never after the event starts. Only the owner can cancel before showtime; calling cancel without a quantity cancels the entire booking once and restores all its seats, while an optional `{ "tickets": N }` body supports partial cancellation (releasing those seats and updating the remaining order total).
+- **Reconciled seed inventory:** The local development seed generates realistic 1–6 ticket confirmed orders matching every event's reserved seat count (`total_seats - seats_available`) 1:1, so Admin dashboard totals (`Tickets Sold`, `Seats Remaining`, and `Confirmed Revenue`) reconcile cleanly with event availability.
+- **Occupancy capacity indicators:** Event cards and detail panels show live occupancy bars reflecting how filled an event is—green when empty or under `50%` booked, orange at `50%–79%`, and red from `80%` up to a full `100%` sold-out bar (`0 seats remaining`).
 - **Token security:** A random `JWT_SECRET` is mandatory. Passwords use bcrypt; JWTs use HS256. Every protected request rechecks the current database role and revocation version. Signing out invalidates issued tokens. Browsers use an httpOnly, SameSite cookie; bearer tokens remain available to API clients but are **not stored in browser `localStorage`**.
 - **Protected REST contract:** `/api/events` and `/api/events/search` require login. The public homepage is a server-rendered *preview*; guest filters operate on that preview without an extra public event API.
-- **One coherent UI:** Day/night modes use semantic tokens across the homepage, details, auth, bookings, admin, dialogs and mobile layouts. The site opens in light mode by default, and a single-click sun/moon icon in the header toggles dark mode and persists across every page and reload. Event-card hover/focus blends the poster into a soft category glow; concert equalizers, a theatre marionette and a sports ball animate only on interaction, with reduced-motion support.
+- **One coherent UI:** Day/night modes use semantic tokens across the homepage, details, auth, bookings, admin, dialogs and mobile layouts, backed by a StagePass SVG browser favicon (`src/app/icon.svg`) and local event artwork in `public/images/`. The site opens in light mode by default, and a single-click sun/moon icon in the header toggles dark mode and persists across every page and reload. Event-card hover/focus blends the poster into a soft category glow; concert equalizers, a theatre marionette and a sports ball animate only on interaction, with reduced-motion support.
 
 ## Run locally
 
@@ -70,7 +72,7 @@ All protected endpoints accept `Authorization: Bearer <token>` **or** the browse
 | POST | `/api/events/:id/add-seats` | Admin | Add whole-number capacity `{ "seats": 50 }` |
 | POST | `/api/events/:id/book` | Signed in | Reserve `{ "tickets": 2 }` atomically |
 | GET | `/api/bookings/me` | Signed in | The caller's bookings |
-| POST | `/api/bookings/:id/cancel` | Booking owner | Cancel before start and restore seats |
+| POST | `/api/bookings/:id/cancel` | Booking owner | Cancel booking (all tickets by default, or `{ "tickets": N }` subset) before start |
 | GET | `/api/admin/stats` | Admin | Aggregate operating metrics |
 | GET | `/api/health` | Public | Database readiness |
 
@@ -94,7 +96,7 @@ Prices in requests use dollars; PostgreSQL stores integer cents and snapshots th
 ## Tests and reproducibility
 
 ```bash
-npm test                    # 47 tests: domain, JWT, real-Postgres services and route handlers
+npm test                    # 51 tests: domain, JWT, real-Postgres services and route handlers
 npm run lint
 npx next typegen
 npm exec tsc -- --noEmit --pretty false

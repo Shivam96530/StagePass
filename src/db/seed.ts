@@ -41,6 +41,16 @@ async function seed() {
       passwordHash: userPasswordHash,
       role: "USER" as const,
     },
+    { name: "Jordan Lee", email: "jordan@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Priya Nair", email: "priya@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Marcus Cole", email: "marcus@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Sofia Patel", email: "sofia@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Liam Brooks", email: "liam@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Hannah Kim", email: "hannah@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Noah Reyes", email: "noah@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Chloe Bennett", email: "chloe@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Ethan Park", email: "ethan@example.com", passwordHash: userPasswordHash, role: "USER" as const },
+    { name: "Zara Malik", email: "zara@example.com", passwordHash: userPasswordHash, role: "USER" as const },
   ];
 
   const userMap = new Map<string, string>();
@@ -62,6 +72,18 @@ async function seed() {
   const adminId = userMap.get("admin@stagepass.dev")!;
   const alexId = userMap.get("alex@example.com")!;
   const mayaId = userMap.get("maya@example.com")!;
+  const crowdUserIds = [
+    "jordan@example.com",
+    "priya@example.com",
+    "marcus@example.com",
+    "sofia@example.com",
+    "liam@example.com",
+    "hannah@example.com",
+    "noah@example.com",
+    "chloe@example.com",
+    "ethan@example.com",
+    "zara@example.com",
+  ].map((email) => userMap.get(email)!);
 
   const seedEvents = [
     {
@@ -284,16 +306,60 @@ async function seed() {
     },
   ];
 
+  // Reconcile every event's (totalSeats - seatsAvailable) with realistic 1-6 ticket
+  // confirmed bookings so Admin KPI totals match seat inventory 1:1.
+  const confirmedByEventId = new Map<string, number>();
   for (const b of seedBookings) {
-    const [existing] = await db
-      .select({ id: bookings.id })
-      .from(bookings)
-      .where(eq(bookings.bookingRef, b.bookingRef))
-      .limit(1);
-
-    if (!existing) {
-      await db.insert(bookings).values(b);
+    if (b.status === "confirmed") {
+      confirmedByEventId.set(
+        b.eventId,
+        (confirmedByEventId.get(b.eventId) ?? 0) + b.tickets
+      );
     }
+  }
+
+  const ticketPattern = [2, 4, 3, 5, 2, 6, 3, 4, 1, 5];
+  for (const [idx, ev] of seedEvents.entries()) {
+    const evId = eventMap.get(ev.eventCode)!;
+    const impliedSold = ev.totalSeats - ev.seatsAvailable;
+    const alreadySeeded = confirmedByEventId.get(evId) ?? 0;
+    let remainingToReconcile = impliedSold - alreadySeeded;
+    let orderSeq = 0;
+
+    while (remainingToReconcile > 0) {
+      const planned = ticketPattern[(idx * 7 + orderSeq) % ticketPattern.length];
+      const tickets = Math.min(planned, remainingToReconcile);
+      const userId = crowdUserIds[(idx + orderSeq) % crowdUserIds.length];
+      orderSeq += 1;
+      remainingToReconcile -= tickets;
+
+      seedBookings.push({
+        bookingRef: `SP-2026-E${idx + 1}-${String(orderSeq).padStart(3, "0")}`,
+        userId,
+        eventId: evId,
+        tickets,
+        unitPriceCents: ev.ticketPriceCents,
+        totalPriceCents: ev.ticketPriceCents * tickets,
+        status: "confirmed" as const,
+        bookedAt: daysFromNow(-1 - (orderSeq % 22), 10 + (orderSeq % 12), (orderSeq * 7) % 60),
+        cancelledAt: null,
+      });
+    }
+  }
+
+  const existingRefs = new Set(
+    (await db.select({ bookingRef: bookings.bookingRef }).from(bookings)).map(
+      (row) => row.bookingRef
+    )
+  );
+  const missingBookings = seedBookings.filter(
+    (b) => !existingRefs.has(b.bookingRef)
+  );
+  for (let i = 0; i < missingBookings.length; i += 200) {
+    await db
+      .insert(bookings)
+      .values(missingBookings.slice(i, i + 200))
+      .onConflictDoNothing();
   }
 
   console.log(

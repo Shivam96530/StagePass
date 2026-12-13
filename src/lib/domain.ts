@@ -247,6 +247,10 @@ export const addSeatsSchema = z.object({
   seats: positiveWholeInteger("Seat count"),
 });
 
+export const cancelTicketsSchema = z.object({
+  tickets: positiveWholeInteger("Ticket count").optional(),
+});
+
 /**
  * Pure helper accepting common API alias keys for event creation/updating
  * (e.g. `date` or `dateTime` mapped to `eventDate`).
@@ -338,11 +342,12 @@ export function evaluateBookingEligibility(params: {
 }
 
 /**
- * Pure domain rule evaluator for cancelling a booking.
+ * Pure domain rule evaluator for cancelling a booking (full or partial).
  * Enforces:
  * 1. Only the user who created the booking can cancel it
  * 2. A booking cannot be cancelled twice
  * 3. Only before the event starts
+ * 4. Optional partial ticket count must be a whole number between 1 and held tickets
  */
 export function evaluateCancellationEligibility(params: {
   bookingUserId: string;
@@ -350,8 +355,13 @@ export function evaluateCancellationEligibility(params: {
   status: BookingStatus;
   eventDate: Date;
   tickets: number;
+  requestedTickets?: number;
   now?: Date;
-}): { restoredSeats: number } {
+}): {
+  restoredSeats: number;
+  remainingTickets: number;
+  isFullCancellation: boolean;
+} {
   const now = params.now ?? new Date();
 
   if (params.bookingUserId !== params.requestingUserId) {
@@ -368,7 +378,32 @@ export function evaluateCancellationEligibility(params: {
     );
   }
 
-  return { restoredSeats: params.tickets };
+  if (params.requestedTickets !== undefined) {
+    if (
+      typeof params.requestedTickets !== "number" ||
+      !Number.isFinite(params.requestedTickets) ||
+      !Number.isInteger(params.requestedTickets) ||
+      params.requestedTickets < 1
+    ) {
+      throw new ValidationError(
+        "Ticket count must be a whole number of at least 1."
+      );
+    }
+    if (params.requestedTickets > params.tickets) {
+      throw new ConflictError(
+        `Cannot cancel ${params.requestedTickets} ticket${params.requestedTickets === 1 ? "" : "s"}; this booking only holds ${params.tickets}.`
+      );
+    }
+  }
+
+  const restoredSeats = params.requestedTickets ?? params.tickets;
+  const remainingTickets = params.tickets - restoredSeats;
+
+  return {
+    restoredSeats,
+    remainingTickets,
+    isFullCancellation: remainingTickets === 0,
+  };
 }
 
 export interface EventSearchFilters {

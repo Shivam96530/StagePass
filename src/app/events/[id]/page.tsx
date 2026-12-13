@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { getEventById, listEvents, searchEvents } from "@/lib/services/events-service";
-import { CATEGORY_META, formatEventDateShort, type EventDTO } from "@/lib/types";
+import { CATEGORY_META, formatEventDateShort, getSeatFillState, type EventDTO } from "@/lib/types";
 import { EventBookingPanel } from "@/components/EventBookingPanel";
 import { RelatedEvents } from "@/components/RelatedEvents";
 
@@ -78,10 +78,7 @@ export default async function EventDetailPage({
   }
 
   const meta = CATEGORY_META[event.category];
-  const bookedPct =
-    event.totalSeats > 0
-      ? Math.round((event.seatsBooked / event.totalSeats) * 100)
-      : 0;
+  const fillState = getSeatFillState(event);
 
   const facts = [
     { icon: CalendarDays, label: "Date", value: formatEventDateShort(event.eventDate) },
@@ -222,8 +219,8 @@ export default async function EventDetailPage({
             <div className="mt-3 rounded-2xl border border-line bg-surface p-5">
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-line-soft">
                 <div
-                  className="h-full rounded-full bg-action transition-all duration-700"
-                  style={{ width: `${Math.min(100, Math.max(0, bookedPct))}%` }}
+                  className={`h-full rounded-full transition-all duration-700 ${fillState.barColorClass}`}
+                  style={{ width: `${fillState.widthPct}%` }}
                 />
               </div>
               <div className="mt-3 flex items-center justify-between text-[12px]">

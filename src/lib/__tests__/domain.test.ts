@@ -20,6 +20,7 @@ import {
   ForbiddenError,
   ValidationError,
 } from "@/lib/errors";
+import { getSeatFillState } from "@/lib/types";
 
 const NOW = new Date("2026-06-01T12:00:00.000Z");
 const FUTURE = new Date("2026-06-15T20:00:00.000Z");
@@ -228,7 +229,54 @@ describe("Business Rule: Booking Cancellation", () => {
       tickets: 4,
       now: NOW,
     });
-    expect(result).toEqual({ restoredSeats: 4 });
+    expect(result).toEqual({
+      restoredSeats: 4,
+      remainingTickets: 0,
+      isFullCancellation: true,
+    });
+  });
+
+  it("supports partial cancellation of a subset of held tickets", () => {
+    const result = evaluateCancellationEligibility({
+      bookingUserId: "user-1",
+      requestingUserId: "user-1",
+      status: "confirmed",
+      eventDate: FUTURE,
+      tickets: 3,
+      requestedTickets: 1,
+      now: NOW,
+    });
+    expect(result).toEqual({
+      restoredSeats: 1,
+      remainingTickets: 2,
+      isFullCancellation: false,
+    });
+  });
+
+  it("rejects partial cancellation exceeding held tickets or non-whole counts", () => {
+    expect(() =>
+      evaluateCancellationEligibility({
+        bookingUserId: "user-1",
+        requestingUserId: "user-1",
+        status: "confirmed",
+        eventDate: FUTURE,
+        tickets: 3,
+        requestedTickets: 4,
+        now: NOW,
+      })
+    ).toThrow(ConflictError);
+
+    expect(() =>
+      evaluateCancellationEligibility({
+        bookingUserId: "user-1",
+        requestingUserId: "user-1",
+        status: "confirmed",
+        eventDate: FUTURE,
+        tickets: 3,
+        requestedTickets: 1.5,
+        now: NOW,
+      })
+    ).toThrow(ValidationError);
   });
 
   it("blocks another user from cancelling someone else's booking (403 Forbidden)", () => {
@@ -323,5 +371,45 @@ describe("Event Search Query Parameter Parsing", () => {
         parseEventSearchParams(new URLSearchParams({ [key]: "x".repeat(121) }))
       ).toThrow(ValidationError);
     }
+  });
+});
+
+describe("Seat Occupancy Fill Indicator", () => {
+  it("maps empty/low (<50%) to green, partially filled (50-79%) to orange, and almost-full/sold-out (>=80%) to red", () => {
+    expect(
+      getSeatFillState({
+        totalSeats: 100,
+        seatsAvailable: 100,
+        isPast: false,
+        isSoldOut: false,
+      })
+    ).toEqual({ bookedPct: 0, widthPct: 4, barColorClass: "bg-[#1B7F4F]" });
+
+    expect(
+      getSeatFillState({
+        totalSeats: 100,
+        seatsAvailable: 40,
+        isPast: false,
+        isSoldOut: false,
+      })
+    ).toEqual({ bookedPct: 60, widthPct: 60, barColorClass: "bg-[#D97706]" });
+
+    expect(
+      getSeatFillState({
+        totalSeats: 220,
+        seatsAvailable: 6,
+        isPast: false,
+        isSoldOut: false,
+      })
+    ).toEqual({ bookedPct: 97, widthPct: 97, barColorClass: "bg-[#DC2626]" });
+
+    expect(
+      getSeatFillState({
+        totalSeats: 800,
+        seatsAvailable: 0,
+        isPast: false,
+        isSoldOut: true,
+      })
+    ).toEqual({ bookedPct: 100, widthPct: 100, barColorClass: "bg-[#DC2626]" });
   });
 });

@@ -175,3 +175,29 @@ export function formatDateTile(iso: string): { month: string; day: string } {
     day: new Intl.DateTimeFormat("en-US", { day: "2-digit" }).format(date),
   };
 }
+
+/**
+ * Shared capacity-bar state: green when empty/low occupancy (<50%),
+ * orange when partially filled (50%-79%), red when almost full (>=80%) or sold out (100%).
+ */
+export function getSeatFillState(
+  event: Pick<EventDTO, "totalSeats" | "seatsAvailable" | "isPast" | "isSoldOut">
+): { bookedPct: number; widthPct: number; barColorClass: string } {
+  const seatsBooked = Math.max(0, event.totalSeats - event.seatsAvailable);
+  const bookedPct =
+    event.totalSeats > 0
+      ? Math.min(100, Math.round((seatsBooked / event.totalSeats) * 100))
+      : 0;
+  const widthPct = event.isSoldOut ? 100 : Math.max(4, bookedPct);
+
+  let barColorClass = "bg-[#1B7F4F]";
+  if (event.isPast) {
+    barColorClass = "bg-subtle";
+  } else if (event.isSoldOut || bookedPct >= 80) {
+    barColorClass = "bg-[#DC2626]";
+  } else if (bookedPct >= 50) {
+    barColorClass = "bg-[#D97706]";
+  }
+
+  return { bookedPct, widthPct, barColorClass };
+}
