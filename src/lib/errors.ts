@@ -128,3 +128,23 @@ export function handleApiError(err: unknown): NextResponse {
     { status: 500 }
   );
 }
+
+/** Parses a required JSON request body, throwing ValidationError on malformed input. */
+export async function parseJsonBody(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new ValidationError("Request body must be valid JSON.");
+  }
+}
+
+/** Parses an optional JSON request body; returns undefined when the body is empty. */
+export async function parseOptionalJsonBody(req: Request): Promise<unknown> {
+  const rawText = await req.text();
+  if (rawText.trim().length === 0) return undefined;
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    throw new ValidationError("Request body must be valid JSON.");
+  }
+}

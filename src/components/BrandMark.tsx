@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-
 export function BrandMark({ className = "w-8 h-8" }: { className?: string }) {
   return (
     <svg

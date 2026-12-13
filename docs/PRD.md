@@ -49,7 +49,7 @@ Every event has a UUID, code, name, venue, category, date/time, price in cents, 
 | --- | --- | --- | --- |
 | POST | `/api/events/:id/book` | Signed-in user | `{ "tickets": 2 }`; positive whole number no greater than available seats; event has not started; one confirmed booking, tickets deducted atomically |
 | GET | `/api/bookings/me` | Signed-in user | Only the caller's bookings, each with reference, event, count, snapshot total, timestamp and status |
-| POST | `/api/bookings/:id/cancel` | Owner | Before event start, once only; marks cancelled, timestamps it and returns exactly the reserved seats |
+| POST | `/api/bookings/:id/cancel` | Owner | Before event start; cancels full booking by default (`cancelled`, restores all seats) or optional `{ "tickets": N }` subset (recalculates total and restores `N` seats) |
 
 A booking snapshots unit price and `unitPriceCents × tickets` in integer cents. A database check rejects inconsistent totals. Invalid requests return clear errors **without changing availability**. Sold-out and started event cards disable booking; expired/cancelled reservations cannot be cancelled again.
 
@@ -88,16 +88,16 @@ This prevents the previously reproducible admin-rename race that could overwrite
 
 ## 6. Definition of done and evidence
 
-- **47/47** Vitest checks: input/domain rules, auth, real PostgreSQL oversell/race/deletion/constraints, role guards and route-handler flows.
+- **50/50** Vitest checks: input/domain rules, partial/full cancellation, auth, real PostgreSQL oversell/race/deletion/constraints, role guards and route-handler flows.
 - Production build, TypeScript, ESLint, and the healthcheck pass.
 - A fresh database successfully applied the committed Drizzle migration.
-- A Playwright walkthrough captured **21 real screenshots** and verified registration, booking, cancellation, admin access, theme persistence, default-light single-click toggling, reduced motion and category hover animations.
-- Real red → green Git commits exist for the inventory/auth regressions and search length bound, each with an AI co-author trailer. Baseline work is not falsely represented as test-first.
+- A Playwright walkthrough captured **21 real screenshots** and verified registration, booking, cancellation, admin access, theme persistence, default-light single-click toggling, reduced motion and category hover animations (`admin` captures predate the later seed-ledger reconciliation).
+- The `Shivam96530/StagePass` repository holds co-authored commits starting from `bc5f268`; earlier baseline audit notes are preserved in [INDEPENDENT_AUDIT.md](INDEPENDENT_AUDIT.md).
 - `README.md` contains setup, screenshots, an API overview, a test report link and "My AI Usage".
 
 ### Remaining mandatory handoff item
 
-`prompts/` contains guidance but **not the complete raw, unedited AI chat exports from every earlier session**. Those genuine exports must be supplied before assessment submission; synthetic or condensed transcripts would violate the brief. A public repository URL or downloadable Git bundle must also be supplied with the final submission. See the [test report](TEST_REPORT.md) for test evidence and the [historical audit](INDEPENDENT_AUDIT.md) for remediation context.
+`prompts/antigravity-session.jsonl` holds the redacted raw export of the local setup/audit/refinement session, while raw exports from earlier baseline sessions are not present in this environment. Those earlier exports must be supplied if required for final assessment submission. See the [test report](TEST_REPORT.md) for test evidence and the [historical audit](INDEPENDENT_AUDIT.md) for remediation context.
 
 ## 7. Explicit non-goals
 

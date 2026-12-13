@@ -1,4 +1,3 @@
-import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, RefreshCw, Zap } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
-import { ValidationError, handleApiError } from "@/lib/errors";
+import { handleApiError, parseOptionalJsonBody } from "@/lib/errors";
 import { cancelUserBooking } from "@/lib/services/bookings-service";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +16,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   try {
     const user = await requireAuth(req);
     const { id } = await context.params;
-    const rawText = await req.text();
-    let rawBody: unknown;
-    if (rawText.trim().length > 0) {
-      try {
-        rawBody = JSON.parse(rawText);
-      } catch {
-        throw new ValidationError("Request body must be valid JSON.");
-      }
-    }
+    const rawBody = await parseOptionalJsonBody(req);
 
     const result = await cancelUserBooking({
       bookingId: id,

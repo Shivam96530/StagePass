@@ -207,34 +207,30 @@ export async function cancelUserBooking(params: {
 
 export async function getAdminStats(): Promise<AdminStatsDTO> {
   const now = new Date();
-  const allEvents = await db.select().from(events);
-  const [bookingAgg] = await db
-    .select({
-      confirmedBookings: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then 1 else 0 end), 0)::int`,
-      cancelledBookings: sql<number>`coalesce(sum(case when ${bookings.status} = 'cancelled' then 1 else 0 end), 0)::int`,
-      totalTicketsSold: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then ${bookings.tickets} else 0 end), 0)::int`,
-      grossRevenueCents: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then ${bookings.totalPriceCents} else 0 end), 0)::int`,
-    })
-    .from(bookings);
-
-  let upcomingEvents = 0;
-  let soldOutEvents = 0;
-  let totalSeatsRemaining = 0;
-
-  for (const ev of allEvents) {
-    const isUpcoming = ev.eventDate.getTime() > now.getTime();
-    if (isUpcoming) {
-      upcomingEvents += 1;
-      totalSeatsRemaining += ev.seatsAvailable;
-      if (ev.seatsAvailable <= 0) soldOutEvents += 1;
-    }
-  }
+  const [[eventAgg], [bookingAgg]] = await Promise.all([
+    db
+      .select({
+        totalEvents: sql<number>`count(*)::int`,
+        upcomingEvents: sql<number>`coalesce(sum(case when ${events.eventDate} > ${now} then 1 else 0 end), 0)::int`,
+        soldOutEvents: sql<number>`coalesce(sum(case when ${events.eventDate} > ${now} and ${events.seatsAvailable} <= 0 then 1 else 0 end), 0)::int`,
+        totalSeatsRemaining: sql<number>`coalesce(sum(case when ${events.eventDate} > ${now} then ${events.seatsAvailable} else 0 end), 0)::int`,
+      })
+      .from(events),
+    db
+      .select({
+        confirmedBookings: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then 1 else 0 end), 0)::int`,
+        cancelledBookings: sql<number>`coalesce(sum(case when ${bookings.status} = 'cancelled' then 1 else 0 end), 0)::int`,
+        totalTicketsSold: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then ${bookings.tickets} else 0 end), 0)::int`,
+        grossRevenueCents: sql<number>`coalesce(sum(case when ${bookings.status} = 'confirmed' then ${bookings.totalPriceCents} else 0 end), 0)::int`,
+      })
+      .from(bookings),
+  ]);
 
   return {
-    totalEvents: allEvents.length,
-    upcomingEvents,
-    soldOutEvents,
-    totalSeatsRemaining,
+    totalEvents: eventAgg?.totalEvents ?? 0,
+    upcomingEvents: eventAgg?.upcomingEvents ?? 0,
+    soldOutEvents: eventAgg?.soldOutEvents ?? 0,
+    totalSeatsRemaining: eventAgg?.totalSeatsRemaining ?? 0,
     totalTicketsSold: bookingAgg?.totalTicketsSold ?? 0,
     confirmedBookings: bookingAgg?.confirmedBookings ?? 0,
     cancelledBookings: bookingAgg?.cancelledBookings ?? 0,

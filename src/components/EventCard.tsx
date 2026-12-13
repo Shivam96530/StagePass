@@ -10,6 +10,7 @@ import {
   formatCurrency,
   formatDateTile,
   formatEventDateShort,
+  getRemainingBarState,
   type EventDTO,
 } from "@/lib/types";
 import { staggerItem } from "@/components/Motion";
@@ -25,15 +26,8 @@ interface EventCardProps {
 export function EventCard({ event, onBookClick, onHoverCategory }: EventCardProps) {
   const meta = CATEGORY_META[event.category];
   const dateTile = formatDateTile(event.eventDate);
-  const isLowInventory =
-    !event.isPast && !event.isSoldOut && event.seatsAvailable <= 15;
-  const remainingPct =
-    event.totalSeats > 0
-      ? Math.min(
-          100,
-          Math.round((event.seatsAvailable / event.totalSeats) * 100)
-        )
-      : 0;
+  const { widthPct, barColorClass, isLowInventory } =
+    getRemainingBarState(event);
 
   return (
     <motion.article
@@ -155,17 +149,9 @@ export function EventCard({ event, onBookClick, onHoverCategory }: EventCardProp
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-line-soft">
             <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                event.isPast
-                  ? "bg-subtle"
-                  : event.isSoldOut
-                    ? "bg-[#9F1239]"
-                    : isLowInventory
-                      ? "bg-[#C2831C]"
-                      : "bg-[#1B7F4F]"
-              }`}
+              className={`h-full rounded-full transition-all duration-700 ${barColorClass}`}
               style={{
-                width: `${event.isSoldOut ? 0 : Math.max(4, remainingPct)}%`,
+                width: `${widthPct}%`,
               }}
             />
           </div>

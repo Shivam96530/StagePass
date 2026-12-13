@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { ValidationError, handleApiError } from "@/lib/errors";
+import { handleApiError, parseJsonBody } from "@/lib/errors";
 import { addSeatsToEvent } from "@/lib/services/events-service";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +15,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   try {
     await requireAdmin(req);
     const { id } = await context.params;
-    const rawBody = await req.json().catch(() => {
-      throw new ValidationError("Request body must be valid JSON.");
-    });
+    const rawBody = await parseJsonBody(req);
 
     const result = await addSeatsToEvent(id, rawBody);
     return NextResponse.json(

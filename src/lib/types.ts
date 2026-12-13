@@ -175,3 +175,26 @@ export function formatDateTile(iso: string): { month: string; day: string } {
     day: new Intl.DateTimeFormat("en-US", { day: "2-digit" }).format(date),
   };
 }
+
+/** Shared remaining-seats bar width and color used across event cards and panels. */
+export function getRemainingBarState(
+  event: Pick<EventDTO, "totalSeats" | "seatsAvailable" | "isPast" | "isSoldOut">
+): { widthPct: number; barColorClass: string; isLowInventory: boolean } {
+  const isLowInventory =
+    !event.isPast && !event.isSoldOut && event.seatsAvailable <= 15;
+  const remainingPct =
+    event.totalSeats > 0
+      ? Math.min(100, Math.round((event.seatsAvailable / event.totalSeats) * 100))
+      : 0;
+  const widthPct = event.isSoldOut ? 0 : Math.max(4, remainingPct);
+
+  const barColorClass = event.isPast
+    ? "bg-subtle"
+    : event.isSoldOut
+      ? "bg-[#9F1239]"
+      : isLowInventory
+        ? "bg-[#C2831C]"
+        : "bg-[#1B7F4F]";
+
+  return { widthPct, barColorClass, isLowInventory };
+}

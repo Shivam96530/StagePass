@@ -110,17 +110,20 @@ The browser script tests default-light startup (even on dark-mode devices), sing
 
 See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the executed matrix and remaining production-hardening scope.
 
-### Test-driven Git history
+### Issues identified & resolved during final review
 
-The first commit in this **new repository** is dated after receipt of this kata. The existing prototype was imported honestly as a baseline; its earlier development history is **not** claimed as reconstructed TDD. Remediation has verifiable red–green commits, each with an AI co-author trailer:
+- **Seed inventory vs. booking ledger reconciliation:** The initial sample events implied `2,441` reserved seats (`total_seats - seats_available`) while `bookings` contained only `9` confirmed tickets (`$1,117.50`), causing Admin KPI totals to disagree with event availability. All 9 seeded events are now reconciled 1:1 with `701` realistic 1–6 ticket confirmed orders (`2,441` tickets sold, `$318,019.50` confirmed revenue, `330` upcoming seats remaining).
+- **Optional partial ticket cancellation:** Added `{ "tickets": N }` support to `POST /api/bookings/:id/cancel` and the **My bookings** cancel modal inside the same `FOR UPDATE` transaction—preserving single-click full cancellation by default while letting attendees release individual seats from multi-ticket orders.
+- **SQL stats aggregation & codebase cleanup:** Moved `getAdminStats` event metrics from Node memory into PostgreSQL SQL aggregation, extracted shared `parseJsonBody`/`AuthForm` helpers, removed unused `React` imports, and split the Admin console and Discovery client into focused components.
+- **Assets & browser icon:** Added the 8 poster assets in `public/images/` and [src/app/icon.svg](src/app/icon.svg) for browser tabs and link previews.
 
-- `ae5bbb4` — honest baseline and secret-safe repository setup.
-- `ad59de6` — **red:** 11 failing auth, PostgreSQL inventory, deletion, and search regressions.
-- `7fdb5a7` — **green:** row-locked updates, fail-closed JWT, revocation, constraints and deletion protection; 40 passing tests.
-- `2433934` — **red:** failing bounded-search regression (1 failure, 46 passing).
-- `8a03845` — **green:** search bound; 47 passing tests.
+### Git history note
+
+This repository (`Shivam96530/StagePass`) starts from the initialized project import (`bc5f268`) followed by incremental co-authored commits covering PostgreSQL verification, poster assets, browser screenshots, the favicon, reconciled seed data, partial cancellation, and code modularization. See [docs/INDEPENDENT_AUDIT.md](docs/INDEPENDENT_AUDIT.md) for the earlier baseline audit context.
 
 ## Screenshots — captured from the running application
+
+*(Note: `08-admin-console.png` and `16-night-admin-console.png` were captured prior to the seed ledger reconciliation and partial-cancellation update; re-run `npm run screenshots` locally to refresh them.)*
 
 | Day mode | Night mode |
 | --- | --- |
@@ -133,13 +136,13 @@ The first commit in this **new repository** is dated after receipt of this kata.
 
 ## My AI Usage
 
-**Tool:** An OpenAI API-accessed AI coding assistant was used in this assessment session; the original prototype also credits an AI full-stack assistant. No code was copied from another candidate or public solution.
+**Tool:** AI coding assistants (including Antigravity in this local setup, audit, and refinement session, alongside the AI assistant used on the initial prototype). No code was copied from another candidate or public solution.
 
-**How:** The assistant helped translate the kata into executable business rules, propose the PostgreSQL lock/constraint design, draft failing tests before the corresponding fixes, implement route and UI scaffolding, diagnose a real lost-inventory race, review auth-session risks, and build the site-wide theme. I checked the result by running the red and green suites, a fresh-database migration, production builds, and a real Chromium booking/cancellation walkthrough. The assistant also helped document the API and test evidence.
+**How:** AI assisted with translating kata business rules, PostgreSQL row-locking and constraint verification, diagnosing the seed-ledger arithmetic mismatch, adding optional partial ticket cancellation, modularizing oversized React components, and running the Vitest, ESLint, TypeScript, and Playwright checks.
 
-**Reflection:** AI made boilerplate and iteration faster, but its output was not evidence of correctness. In particular, the original implementation had green unit tests **and** a real seat-overwrite race. Writing a failing database-backed test and checking the same write paths under a row lock corrected that gap. I would not treat design polish or TypeScript success as a substitute for transaction and authorization tests. Every AI-assisted Git commit includes `Co-authored-by: AI Assistant <ai@users.noreply.github.com>`.
+**Reflection:** AI sped up iteration and test authoring, while human review and database-backed tests caught real gaps—such as verifying seat-inventory math directly against PostgreSQL and matching Admin KPIs to the underlying `bookings` rows. Commits in this repository include `Co-authored-by: Antigravity <antigravity@noreply.local>`.
 
-**AI transcript status:** `prompts/antigravity-session.jsonl` contains the raw, unedited export (with local credentials and file paths redacted) of the Antigravity verification and local setup session. Earlier coding sessions used to author the initial application and test suite are not available in this environment; add those original raw session exports to `prompts/` before final submission if required by the evaluator.
+**AI transcript status:** `prompts/antigravity-session.jsonl` contains the raw, unedited export (with credentials, personal details, and local file paths redacted) of the Antigravity verification, debugging, and refinement session. Earlier coding sessions used to author the initial baseline are not available in this environment; add those original raw session exports to `prompts/` before final submission if required by the evaluator.
 
 ## Deliberate scope boundaries
 

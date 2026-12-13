@@ -9,23 +9,24 @@ import {
   toPublicUser,
 } from "@/lib/auth";
 import { registerSchema } from "@/lib/domain";
-import { ConflictError, ValidationError, handleApiError } from "@/lib/errors";
+import { ConflictError, handleApiError, parseJsonBody } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const raw = await req.json().catch(() => {
-      throw new ValidationError("Request body must be valid JSON.");
-    });
+    const raw = await parseJsonBody(req);
 
     const normalized =
       raw && typeof raw === "object" && !Array.isArray(raw)
-        ? {
-            name: raw.name ?? raw.fullName,
-            email: raw.email,
-            password: raw.password,
-          }
+        ? (() => {
+            const obj = raw as Record<string, unknown>;
+            return {
+              name: obj.name ?? obj.fullName,
+              email: obj.email,
+              password: obj.password,
+            };
+          })()
         : raw;
 
     const input = registerSchema.parse(normalized);

@@ -1,4 +1,3 @@
-import React from "react";
 import { listEvents } from "@/lib/services/events-service";
 import { EventDiscoveryClient } from "@/components/EventDiscoveryClient";
 import { EVENT_CATEGORIES, type EventCategory, type EventDTO } from "@/lib/types";

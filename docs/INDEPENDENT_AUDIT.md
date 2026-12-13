@@ -1,6 +1,6 @@
 # StagePass — baseline audit and remediation record
 
-This document records findings against the **imported baseline** (`ae5bbb4`), not vulnerabilities asserted to exist in the current build. The baseline had 27 passing unit tests but no database integration tests. The current project has 47 passing tests, a fresh-database migration, 21 genuine browser screenshots and a real red–green Git history for the remediation work. See [TEST_REPORT.md](TEST_REPORT.md).
+This document records findings against the **imported baseline** (`ae5bbb4`) from the earlier audit phase, not vulnerabilities asserted to exist in the current build. The baseline had 27 passing unit tests but no database integration tests; the current repository (`Shivam96530/StagePass`, starting at `bc5f268`) has 50 passing tests, a fresh-database migration, reconciled seed inventory (`701` confirmed orders), and 21 browser screenshots. See [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Confirmed baseline findings and current resolution
 

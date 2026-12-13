@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldCheck, UserRound } from "lucide-react";
-import { useAuth } from "@/components/AuthProvider";
+import { AuthForm } from "@/components/AuthForm";
 
 export function StandaloneAuthPage({
   initialMode,
@@ -13,37 +12,13 @@ export function StandaloneAuthPage({
   initialMode: "login" | "register";
 }) {
   const router = useRouter();
-  const { login, register } = useAuth();
-
   const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const result =
-        mode === "login"
-          ? await login(email.trim(), password)
-          : await register(name.trim(), email.trim(), password);
-      router.push(result.user.role === "ADMIN" ? "/admin" : "/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="grid grid-cols-1 lg:grid-cols-2 rounded-3xl overflow-hidden bg-surface border border-line-soft shadow-[0_24px_60px_rgba(20,24,36,0.08)]">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-line-soft bg-surface shadow-[0_24px_60px_rgba(20,24,36,0.08)] lg:grid-cols-2">
         {/* Visual left panel */}
-        <div className="relative hidden lg:flex flex-col justify-between p-10 bg-[#141824] text-white min-h-[540px]">
+        <div className="relative hidden min-h-[540px] flex-col justify-between bg-[#141824] p-10 text-white lg:flex">
           <Image
             src="/images/event-theatre.jpg"
             alt="Evening theatre stage illuminated under warm amber light"
@@ -53,15 +28,15 @@ export function StandaloneAuthPage({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#10131D]/92 via-[#10131D]/35 to-[#10131D]/45" />
           <div className="relative">
-            <span className="inline-flex rounded-full bg-white/15 backdrop-blur-md border border-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
+            <span className="inline-flex rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur-md">
               JWT-Secured Ticketing
             </span>
           </div>
           <div className="relative">
-            <h2 className="text-3xl font-extrabold tracking-tight leading-tight">
+            <h2 className="text-3xl font-extrabold leading-tight tracking-tight">
               Every seat locked atomically. Zero overselling.
             </h2>
-            <p className="mt-3 text-sm text-white/80 leading-relaxed">
+            <p className="mt-3 text-sm leading-relaxed text-white/80">
               Reserve passes at guaranteed checkout pricing, track active
               reservations, and cancel instantly before showtime with seats
               immediately restored.
@@ -70,8 +45,8 @@ export function StandaloneAuthPage({
         </div>
 
         {/* Form right panel */}
-        <div className="p-8 sm:p-11 flex flex-col justify-center">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
+        <div className="flex flex-col justify-center p-8 sm:p-11">
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
             {mode === "login" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
@@ -80,118 +55,19 @@ export function StandaloneAuthPage({
               : "Register for free to explore JWT-protected search and reserve seats."}
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            {mode === "register" && (
-              <div>
-                <label htmlFor="account-name" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
-                  Full Name
-                </label>
-                <input
-                  id="account-name"
-                  name="name"
-                  autoComplete="name"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Jordan Blake"
-                  className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm focus:bg-surface focus:border-accent-text focus:outline-none"
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="account-email" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
-                Email Address
-              </label>
-              <input
-                id="account-email"
-                name="email"
-                autoComplete="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="alex@example.com"
-                className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm focus:bg-surface focus:border-accent-text focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="account-password" className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
-                Password
-              </label>
-              <input
-                id="account-password"
-                name="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                type="password"
-                required
-                minLength={mode === "register" ? 8 : 1}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={
-                  mode === "register" ? "Minimum 8 characters" : "••••••••"
-                }
-                className="w-full h-11 rounded-xl border border-line bg-canvas px-3.5 text-sm focus:bg-surface focus:border-accent-text focus:outline-none"
-              />
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl bg-error-bg border border-error-line px-3.5 py-2.5 text-sm text-error font-medium"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full h-11 rounded-xl bg-accent hover:bg-accent-hover text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 transition-colors"
-            >
-              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mode === "login" ? "Sign In" : "Create Account"}
-            </button>
-          </form>
-
-          {process.env.NODE_ENV !== "production" && (
-            <div className="mt-5 pt-5 border-t border-line-soft">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-subtle mb-2.5">
-                Quick-fill seeded demo credentials (local only)
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                    setEmail("alex@example.com");
-                    setPassword("UserPass123!");
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-line-soft bg-canvas hover:bg-surface-muted py-2 text-xs font-semibold text-ink"
-                >
-                  <UserRound className="w-3.5 h-3.5 text-ink-muted" />
-                  Demo Buyer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                    setEmail("admin@stagepass.dev");
-                    setPassword("AdminPass123!");
-                  }}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-line-soft bg-canvas hover:bg-surface-muted py-2 text-xs font-semibold text-ink"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-accent-text" />
-                  Demo Admin
-                </button>
-              </div>
-            </div>
-          )}
+          <AuthForm
+            idPrefix="account"
+            mode={mode}
+            onModeChange={setMode}
+            passwordPlaceholder={{
+              login: "••••••••",
+              register: "Minimum 8 characters",
+            }}
+            demoCaption="Quick-fill seeded demo credentials (local only)"
+            onSuccess={(result) =>
+              router.push(result.user.role === "ADMIN" ? "/admin" : "/")
+            }
+          />
 
           <p className="mt-6 text-center text-sm text-ink-muted">
             {mode === "login" ? (

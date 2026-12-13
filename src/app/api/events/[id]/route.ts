@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, requireAuth } from "@/lib/auth";
-import { ValidationError, handleApiError } from "@/lib/errors";
+import { handleApiError, parseJsonBody } from "@/lib/errors";
 import {
   deleteEvent,
   getEventById,
@@ -32,9 +32,7 @@ export async function PUT(req: NextRequest, context: RouteContext) {
   try {
     await requireAdmin(req);
     const { id } = await context.params;
-    const raw = await req.json().catch(() => {
-      throw new ValidationError("Request body must be valid JSON.");
-    });
+    const raw = await parseJsonBody(req);
 
     const updated = await updateEvent(id, raw);
     return NextResponse.json(

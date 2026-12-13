@@ -1,6 +1,6 @@
 # StagePass — executed test report
 
-**Result:** 47/47 Vitest tests pass (4 files), TypeScript and ESLint pass, production build and database healthcheck pass, a committed migration creates the schema on a fresh PostgreSQL database, and the real-browser walkthrough passes with 21 captured screenshots.
+**Result:** 50/50 Vitest tests pass (4 files), TypeScript and ESLint pass, production build and database healthcheck pass, a committed migration creates the schema on a fresh PostgreSQL database, and the real-browser walkthrough passes with 21 captured screenshots.
 
 ## Reproduce
 
@@ -27,11 +27,11 @@ CI runs the migration, `npm test`, lint, typegen, typecheck and production build
 
 | File | Tests | Evidence |
 | --- | ---: | --- |
-| `src/lib/__tests__/domain.test.ts` | 25 | Email normalization, code/price validation, integer tickets, last seat, sold-out/past booking rejection, owner-only cancellation, no double cancel, search ranges and bounded text |
+| `src/lib/__tests__/domain.test.ts` | 27 | Email normalization, code/price validation, integer tickets, last seat, sold-out/past booking rejection, owner-only full/partial cancellation, no double cancel, search ranges and bounded text |
 | `src/lib/__tests__/auth.test.ts` | 5 | Bcrypt hashing, JWT claims and tamper rejection, fail-closed missing secret, production Secure cookie |
 | `src/lib/__tests__/services.integration.test.ts` | 12 | **Real PostgreSQL**, two buyers racing for one seat, admin rename interleaved with booking, capacity preserving reservations, deletion protection, past-event search, literal `%`/`_`, direct DB constraint rejection, deleted/demoted user and logout revocation |
-| `src/lib/__tests__/api.integration.test.ts` | 5 | **Real route handlers + PostgreSQL:** registration, login, cookie/bearer auth, protected reads, admin guards, CRUD/unique code, add seats, invalid bookings leave seats untouched, past event, booking snapshot, cancellation ownership and one-time restoration |
-| **Total** | **47** | **All passing** |
+| `src/lib/__tests__/api.integration.test.ts` | 6 | **Real route handlers + PostgreSQL:** registration, login, cookie/bearer auth, protected reads, admin guards, CRUD/unique code, add seats, invalid bookings leave seats untouched, past event, booking snapshot, cancellation ownership, partial ticket cancellation, and one-time restoration |
+| **Total** | **50** | **All passing** |
 
 The second red–green loop is visible in Git: `2433934` records the failing 120-character search test and `8a03845` contains the parser fix. The earlier `ad59de6` commit contains 11 failing real service/auth regressions; `7fdb5a7` makes all 40 tests then present pass. The pre-existing baseline is explicitly **not** passed off as test-first work.
 
@@ -66,6 +66,7 @@ All listed images are real PNGs in [`docs/screenshots/`](screenshots/) captured 
 | Concurrent buyers cannot oversell | Two-buyer PostgreSQL test with one final seat |
 | Admin edit cannot undo a booking | PostgreSQL transaction interleaving test; same row lock across writers |
 | Cancellation owner only, before event, once | Domain and route/service integration tests |
+| Optional partial cancellation (`{ "tickets": N }`) | Domain tests and route integration (`book 3 -> cancel 1 -> full cancel remaining 2`) |
 | Cancellation returns exact seats | Route integration + browser E2E; database checks capacity |
 | Event with bookings cannot be deleted | Service and route integration; restrictive FK |
 | No stale admin permissions after demotion/logout | PostgreSQL role/version tests and logout route verification |

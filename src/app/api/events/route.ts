@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, requireAuth } from "@/lib/auth";
-import { ValidationError, handleApiError } from "@/lib/errors";
+import { handleApiError, parseJsonBody } from "@/lib/errors";
 import { createEvent, listEvents } from "@/lib/services/events-service";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +31,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const admin = await requireAdmin(req);
-    const raw = await req.json().catch(() => {
-      throw new ValidationError("Request body must be valid JSON.");
-    });
+    const raw = await parseJsonBody(req);
 
     const created = await createEvent(raw, admin.sub);
     return NextResponse.json(

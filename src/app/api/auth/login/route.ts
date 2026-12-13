@@ -16,17 +16,15 @@ const DUMMY_PASSWORD_HASH =
 import { loginSchema } from "@/lib/domain";
 import {
   UnauthorizedError,
-  ValidationError,
   handleApiError,
+  parseJsonBody,
 } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const raw = await req.json().catch(() => {
-      throw new ValidationError("Request body must be valid JSON.");
-    });
+    const raw = await parseJsonBody(req);
 
     const input = loginSchema.parse(raw);
 
