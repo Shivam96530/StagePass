@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { BookingModal } from "@/components/BookingModal";
-import { formatCurrencyExact, getSeatFillState, type EventDTO } from "@/lib/types";
+import { formatCurrencyExact, type EventDTO } from "@/lib/types";
 
 /**
  * Sticky reservation panel for the event detail page. Keeps the authoritative
@@ -24,7 +24,12 @@ export function EventBookingPanel({ event }: { event: EventDTO }) {
   const [currentEvent, setCurrentEvent] = useState<EventDTO>(event);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const fillState = getSeatFillState(currentEvent);
+  const remainingPct =
+    currentEvent.totalSeats > 0
+      ? Math.round(
+          (currentEvent.seatsAvailable / currentEvent.totalSeats) * 100
+        )
+      : 0;
 
   function startBooking() {
     if (!currentEvent.canBook) return;
@@ -77,9 +82,15 @@ export function EventBookingPanel({ event }: { event: EventDTO }) {
             </div>
             <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-line-soft">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${fillState.barColorClass}`}
+                className={`h-full rounded-full transition-all duration-700 ${
+                  currentEvent.isSoldOut
+                    ? "bg-[#9F1239]"
+                    : currentEvent.seatsAvailable <= 15
+                      ? "bg-[#C2831C]"
+                      : "bg-[#1B7F4F]"
+                }`}
                 style={{
-                  width: `${fillState.widthPct}%`,
+                  width: `${currentEvent.isSoldOut ? 0 : Math.max(4, remainingPct)}%`,
                 }}
               />
             </div>
